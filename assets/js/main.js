@@ -8,14 +8,21 @@
 (() => {
   'use strict';
 
-  /* 1. Sticky Header Scroll Shadow & Mobile Nav Toggle */
+  /* 1. Sticky Header Scroll Shadow, Floating Pill Header & Mobile Nav Toggle */
   const header = document.querySelector('.site-header');
+  const floatingPillHeader = document.getElementById('floating-pill-header');
   const navToggle = document.querySelector('.nav-toggle');
   const mainNav = document.querySelector('#primary-nav');
 
-  if (header) {
+  if (header || floatingPillHeader) {
     const onScroll = () => {
-      header.classList.toggle('is-scrolled', window.scrollY > 12);
+      const y = window.scrollY;
+      if (header) {
+        header.classList.toggle('is-scrolled', y > 12);
+      }
+      if (floatingPillHeader) {
+        floatingPillHeader.classList.toggle('is-visible', y > 165);
+      }
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
@@ -103,24 +110,25 @@
 
     const revealEls = document.querySelectorAll('[data-reveal]');
     const revealObserver = new IntersectionObserver(
-      (entries, obs) => {
+      (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             entry.target.classList.add('is-revealed');
-            obs.unobserve(entry.target);
+          } else {
+            entry.target.classList.remove('is-revealed');
           }
         });
       },
       {
-        threshold: 0.1,
-        rootMargin: '0px 0px -45px 0px',
+        threshold: 0.08,
+        rootMargin: '0px 0px -30px 0px',
       }
     );
 
     revealEls.forEach((el) => revealObserver.observe(el));
   }
 
-  /* Horizontal process timeline */
+  /* Horizontal process cards */
   const processViewport = document.getElementById('process-viewport');
 
   if (processViewport) {
@@ -133,17 +141,20 @@
     const formatStep = (step) => String(step).padStart(2, '0');
 
     const getPosition = () => {
-      const stepWidth = steps[0].getBoundingClientRect().width;
-      const visible = Math.max(1, Math.round(processViewport.clientWidth / stepWidth));
+      const firstCard = steps[0].getBoundingClientRect();
+      const stride = steps[1].getBoundingClientRect().left - firstCard.left;
+      const gap = stride - firstCard.width;
+      const visible = Math.max(1, Math.round((processViewport.clientWidth + gap) / stride));
       const lastStart = Math.max(0, steps.length - visible);
-      const first = Math.max(0, Math.min(lastStart, Math.round(processViewport.scrollLeft / stepWidth)));
-      return { stepWidth, visible, lastStart, first };
+      const first = Math.max(0, Math.min(lastStart, Math.round(processViewport.scrollLeft / stride)));
+      return { stride, visible, lastStart, first };
     };
 
     const updateControls = () => {
       const { first, visible, lastStart } = getPosition();
       const last = Math.min(steps.length, first + visible);
-      const visibleRange = `${formatStep(first + 1)}–${formatStep(last)} / ${formatStep(steps.length)}`;
+      const current = visible === 1 ? formatStep(last) : `${formatStep(first + 1)}–${formatStep(last)}`;
+      const visibleRange = `${current} / ${formatStep(steps.length)}`;
 
       if (range.value !== visibleRange) range.value = visibleRange;
       progress.value = last;
@@ -151,10 +162,10 @@
       next.setAttribute('aria-disabled', String(first === lastStart));
     };
 
-    const moveTo = (index, { stepWidth, lastStart }) => {
+    const moveTo = (index, { stride, lastStart }) => {
       const target = Math.max(0, Math.min(index, lastStart));
       processViewport.scrollTo({
-        left: target * stepWidth,
+        left: target * stride,
         behavior: prefersReducedMotion ? 'instant' : 'smooth',
       });
     };
@@ -182,7 +193,7 @@
       moveTo(targets[event.key], position);
     });
 
-    // Touch and trackpad retain native scrolling. Capture mouse drags for the timeline.
+    // Touch and trackpad retain native scrolling. Capture mouse drags across the cards.
     let drag;
     processViewport.addEventListener('pointerdown', (event) => {
       if (event.pointerType !== 'mouse' || event.button !== 0) return;
@@ -587,5 +598,287 @@
 
       bookingForm.reset();
     });
+  }
+
+  /* ========================================================================
+     10. Luxury 8-Step Ribbon Process Expand / Collapse (Steps 05 - 08)
+     ======================================================================== */
+  const processExpandBtn = document.getElementById('process-expand-btn');
+  const processExtraSteps = document.getElementById('process-extra-steps');
+  if (processExpandBtn && processExtraSteps) {
+    const labelEl = processExpandBtn.querySelector('.process-expand-label');
+    processExpandBtn.addEventListener('click', () => {
+      const isExpanded = processExpandBtn.getAttribute('aria-expanded') === 'true';
+      const nextExpanded = !isExpanded;
+      processExpandBtn.setAttribute('aria-expanded', String(nextExpanded));
+      processExtraSteps.setAttribute('aria-hidden', String(!nextExpanded));
+      processExtraSteps.classList.toggle('is-expanded', nextExpanded);
+      if (labelEl) {
+        labelEl.textContent = nextExpanded ? 'Thu gọn bước 05 – 08' : 'Xem tiếp bước 05 – 08';
+      }
+    });
+  }
+
+  /* ========================================================================
+     11. Gallery Stage + 6 Thumbnails (#gallery-stage)
+     ======================================================================== */
+  const galleryStage = document.getElementById('gallery-stage');
+  if (galleryStage) {
+    const galleryData = [
+      {
+        src: 'assets/images/KH-PHAN-THI-BAO-TRAN.jpg',
+        title: 'Chị Phan Thị Bảo Trân (Việt kiều Mỹ)',
+        caption: 'Dịch vụ: Dán sứ Veneer Emax 2 hàm, Implant Neodent R11,12,21'
+      },
+      {
+        src: 'assets/images/KH-NGUYEN-THAO-NGUYEN-bs-Hien-1.jpg',
+        title: 'Chị Nguyễn Thảo Nguyên (TP. Hồ Chí Minh)',
+        caption: 'Dịch vụ: 15 răng toàn sứ Lava Plus, Dán sứ Veneer Emax Press 8 răng'
+      },
+      {
+        src: 'assets/images/KH-NGUYEN-THI-DAN-THANH-01-1.jpg',
+        title: 'Chị Nguyễn Thị Đan Thanh (TP. Hồ Chí Minh)',
+        caption: 'Dịch vụ: Dán sứ Veneers Emax Press 7 răng'
+      },
+      {
+        src: 'assets/images/KH-TiNa-Phuong-Tran-01-1.jpg',
+        title: 'Tina Phương Trần (Việt kiều Mỹ)',
+        caption: 'Dịch vụ: 20 răng sứ Zirconia (Đức)'
+      },
+      {
+        src: 'assets/images/KH-Trieu-Le-Quyen-bs-Nhu-1.jpg',
+        title: 'Chị Triệu Lệ Quyên (TP. Hồ Chí Minh)',
+        caption: 'Dịch vụ: 19 răng toàn sứ Zirconia (Đức)'
+      },
+      {
+        src: 'assets/images/KH-Bui-Quang-Dan-bs-Lan-bs-Hien-1.jpg',
+        title: 'Anh Bùi Quang Đán (TP. Hồ Chí Minh)',
+        caption: 'Dịch vụ: Dán sứ Veneer Emax Press (Đức) 2 hàm'
+      }
+    ];
+
+    const mainImg = document.getElementById('gallery-main-img');
+    const prevImg = document.getElementById('gallery-prev-img');
+    const nextImg = document.getElementById('gallery-next-img');
+    const prevCard = document.getElementById('gallery-prev-card');
+    const nextCard = document.getElementById('gallery-next-card');
+    const mainLightboxBtn = document.getElementById('gallery-main-lightbox');
+    const prevBtn = document.getElementById('gallery-prev-btn');
+    const nextBtn = document.getElementById('gallery-next-btn');
+    const counterEl = document.getElementById('gallery-counter');
+    const thumbs = [...document.querySelectorAll('#gallery-thumbs .gallery-thumb')];
+    let currentIdx = 0;
+
+    const selectGalleryItem = (idx) => {
+      const len = galleryData.length;
+      currentIdx = (idx + len) % len;
+      const item = galleryData[currentIdx];
+      const prevItem = galleryData[(currentIdx - 1 + len) % len];
+      const nextItem = galleryData[(currentIdx + 1) % len];
+
+      if (mainImg) {
+        mainImg.classList.add('is-fading');
+        if (prevImg) prevImg.classList.add('is-fading');
+        if (nextImg) nextImg.classList.add('is-fading');
+        setTimeout(() => {
+          mainImg.src = item.src;
+          mainImg.alt = `${item.title} — ${item.caption}`;
+          mainImg.classList.remove('is-fading');
+          if (prevImg) {
+            prevImg.src = prevItem.src;
+            prevImg.classList.remove('is-fading');
+          }
+          if (nextImg) {
+            nextImg.src = nextItem.src;
+            nextImg.classList.remove('is-fading');
+          }
+        }, 120);
+      }
+
+      if (counterEl) {
+        counterEl.textContent = `${String(currentIdx + 1).padStart(2, '0')} / ${String(len).padStart(2, '0')}`;
+      }
+
+      thumbs.forEach((thumb, i) => {
+        const active = i === currentIdx;
+        thumb.classList.toggle('is-active', active);
+        thumb.setAttribute('aria-selected', String(active));
+      });
+    };
+
+    if (prevCard) {
+      prevCard.addEventListener('click', () => {
+        selectGalleryItem(currentIdx - 1);
+        restartAutoPlay();
+      });
+    }
+    if (nextCard) {
+      nextCard.addEventListener('click', () => {
+        selectGalleryItem(currentIdx + 1);
+        restartAutoPlay();
+      });
+    }
+
+    thumbs.forEach((thumb, i) => {
+      thumb.addEventListener('click', () => {
+        selectGalleryItem(i);
+        restartAutoPlay();
+      });
+    });
+
+    if (prevBtn) {
+      prevBtn.addEventListener('click', () => {
+        selectGalleryItem(currentIdx - 1);
+        restartAutoPlay();
+      });
+    }
+    if (nextBtn) {
+      nextBtn.addEventListener('click', () => {
+        selectGalleryItem(currentIdx + 1);
+        restartAutoPlay();
+      });
+    }
+
+    // Smooth auto-play every 3.5 seconds (pauses only while hovering over the carousel stage)
+    let autoPlayTimer = null;
+    const startAutoPlay = () => {
+      if (autoPlayTimer) return;
+      autoPlayTimer = setInterval(() => {
+        selectGalleryItem(currentIdx + 1);
+      }, 3500);
+    };
+    const stopAutoPlay = () => {
+      if (autoPlayTimer) {
+        clearInterval(autoPlayTimer);
+        autoPlayTimer = null;
+      }
+    };
+    const restartAutoPlay = () => {
+      stopAutoPlay();
+      startAutoPlay();
+    };
+
+    galleryStage.addEventListener('mouseenter', stopAutoPlay);
+    galleryStage.addEventListener('mouseleave', startAutoPlay);
+    startAutoPlay();
+
+    if (mainLightboxBtn && dialog && dialogTitle && dialogBody) {
+      mainLightboxBtn.addEventListener('click', () => {
+        const item = galleryData[currentIdx];
+        dialogTitle.textContent = item.title;
+        dialogBody.replaceChildren();
+        const img = document.createElement('img');
+        img.src = item.src;
+        img.alt = item.title;
+        dialogBody.append(img);
+        const p = document.createElement('p');
+        p.className = 'dialog-caption';
+        p.textContent = item.caption;
+        dialogBody.append(p);
+        dialog.showModal();
+      });
+    }
+  }
+
+  /* ========================================================================
+     12. Unified 2-Tab Switcher (Photos vs Video Testimonials)
+     ======================================================================== */
+  const journeyTabBtns = [...document.querySelectorAll('[data-journey-tab]')];
+  if (journeyTabBtns.length) {
+    const photosPanel = document.getElementById('tab-panel-photos');
+    const videosPanel = document.getElementById('tab-panel-videos');
+
+    journeyTabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.journeyTab;
+        journeyTabBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-selected', String(active));
+        });
+
+        if (photosPanel) photosPanel.hidden = target !== 'photos';
+        if (videosPanel) videosPanel.hidden = target !== 'videos';
+      });
+    });
+  }
+
+  /* ========================================================================
+     13. Seamless Mobile Marquee Duplicate for .service-ribbon-track
+     ======================================================================== */
+  document.querySelectorAll('.service-ribbon-track').forEach((track) => {
+    const items = [...track.children];
+    items.forEach((item) => {
+      const clone = item.cloneNode(true);
+      clone.classList.add('ribbon-item--clone');
+      clone.setAttribute('aria-hidden', 'true');
+      track.append(clone);
+    });
+  });
+
+  /* ========================================================================
+     14. Clinic Map Branch Tabs (Quận 10 / Phú Nhuận)
+     ======================================================================== */
+  const mapTabs = [...document.querySelectorAll('.map-branch-tab')];
+  const mapIframe = document.getElementById('clinic-map-iframe');
+  if (mapTabs.length && mapIframe) {
+    mapTabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const src = tab.dataset.mapSrc;
+        const title = tab.dataset.mapTitle;
+        if (src && mapIframe.src !== src) {
+          mapIframe.src = src;
+        }
+        if (title) {
+          mapIframe.title = title;
+        }
+        mapTabs.forEach((t) => {
+          const active = t === tab;
+          t.classList.toggle('is-active', active);
+          t.setAttribute('aria-selected', String(active));
+        });
+      });
+    });
+  }
+  /* ========================================================================
+     15. Animated Trust Counter Bar (Count-Up on Scroll)
+     ======================================================================== */
+  const counterEls = [...document.querySelectorAll('[data-counter-target]')];
+  if (counterEls.length && !prefersReducedMotion && 'IntersectionObserver' in window) {
+    const formatNumber = (val) => val.toLocaleString('vi-VN');
+    const animateCounter = (el) => {
+      const target = Number(el.dataset.counterTarget || 0);
+      const suffix = el.dataset.counterSuffix || '';
+      if (target <= 0) {
+        el.textContent = `0${suffix}`;
+        return;
+      }
+      const duration = 1400;
+      const start = performance.now();
+      const step = (now) => {
+        const progress = Math.min((now - start) / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const current = Math.round(target * eased);
+        el.textContent = `${formatNumber(current)}${suffix}`;
+        if (progress < 1) {
+          requestAnimationFrame(step);
+        }
+      };
+      requestAnimationFrame(step);
+    };
+
+    const counterObserver = new IntersectionObserver(
+      (entries, obs) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            animateCounter(entry.target);
+            obs.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.35 }
+    );
+
+    counterEls.forEach((el) => counterObserver.observe(el));
   }
 })();
